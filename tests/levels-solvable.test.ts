@@ -8,11 +8,12 @@ import { createSandboxLevel } from '../src/levels/sandbox';
 
 const MAX_SIM_TICKS = 1200; // 20 segundos a 60 Hz
 
-describe('Campanha — Verificação headless dos 8 níveis', () => {
-  it('contém exatamente 8 níveis numerados de 1 a 8 com cartão científico', () => {
-    expect(CAMPAIGN_LEVELS).toHaveLength(8);
+describe('Campanha — Verificação headless dos 28 níveis', () => {
+  it('contém exatamente 28 níveis numerados de 1 a 28 com capítulo e cartão científico', () => {
+    expect(CAMPAIGN_LEVELS).toHaveLength(28);
     CAMPAIGN_LEVELS.forEach((lvl, idx) => {
       expect(lvl.number).toBe(idx + 1);
+      expect(lvl.chapter.length).toBeGreaterThan(0);
       expect(lvl.winExplanation.length).toBeGreaterThan(20);
     });
   });
@@ -55,26 +56,30 @@ describe('Campanha — Verificação headless dos 8 níveis', () => {
     });
   }
 
-  it('Nível 8 combina pelo menos 4 ferramentas/princípios diferentes e mantém determinismo', () => {
+  it('Nível 8 e Nível 28 combinam múltiplas ferramentas e mantêm determinismo', () => {
     const level8 = CAMPAIGN_LEVELS[7];
-    const distinctTypes = new Set(level8.referenceSolution.map((p) => p.type));
-    expect(distinctTypes.size).toBeGreaterThanOrEqual(4);
+    expect(new Set(level8.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(4);
 
-    const run1 = new Simulation(level8, level8.referenceSolution);
-    while (!run1.goalReached && run1.tick < MAX_SIM_TICKS) {
-      run1.stepFixed();
+    const level28 = CAMPAIGN_LEVELS[27];
+    expect(new Set(level28.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(5);
+
+    for (const targetLevel of [level8, level28]) {
+      const run1 = new Simulation(targetLevel, targetLevel.referenceSolution);
+      while (!run1.goalReached && run1.tick < MAX_SIM_TICKS) {
+        run1.stepFixed();
+      }
+      const snap1 = run1.getDeterministicSnapshot();
+
+      const run2 = new Simulation(targetLevel, targetLevel.referenceSolution);
+      while (!run2.goalReached && run2.tick < MAX_SIM_TICKS) {
+        run2.stepFixed();
+      }
+      const snap2 = run2.getDeterministicSnapshot();
+
+      expect(run1.goalReached).toBe(true);
+      expect(snap1.tick).toBe(snap2.tick);
+      expect(snap1.hash).toBe(snap2.hash);
     }
-    const snap1 = run1.getDeterministicSnapshot();
-
-    const run2 = new Simulation(level8, level8.referenceSolution);
-    while (!run2.goalReached && run2.tick < MAX_SIM_TICKS) {
-      run2.stepFixed();
-    }
-    const snap2 = run2.getDeterministicSnapshot();
-
-    expect(run1.goalReached).toBe(true);
-    expect(snap1.tick).toBe(snap2.tick);
-    expect(snap1.hash).toBe(snap2.hash);
   });
 });
 

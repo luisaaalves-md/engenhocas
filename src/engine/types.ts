@@ -62,6 +62,7 @@ export interface LevelDefinition {
   inventory: Partial<Record<PartType, number>>;
   forbiddenZones?: RectZone[];
   number?: number;
+  chapter?: string;
   theme?: string;
   winTitle?: string;
   winExplanation?: string;
@@ -72,6 +73,7 @@ export interface LevelDefinition {
 
 export interface CampaignLevel extends LevelDefinition {
   number: number;
+  chapter: string;
   theme: string;
   winTitle: string;
   winExplanation: string;

@@ -70,9 +70,15 @@ export function TopBar() {
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2.5 border-b border-stone-300 bg-[#FBF8F1] px-3 shadow-xs">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
+        <button
+          type="button"
+          onClick={openLevelSelect}
+          aria-label={PT.buttons.levels}
+          title={PT.buttons.levels}
+          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs transition hover:bg-amber-600 active:scale-95"
+        >
           <Wrench className="h-6 w-6" />
-        </div>
+        </button>
 
         {/* Botão Níveis / Modo */}
         <button
@@ -104,6 +110,11 @@ export function TopBar() {
             >
               {PT.modes[mode]}
             </span>
+            {!isSandbox && level.planet && level.planet !== 'earth' && (
+              <span className="shrink-0 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-extrabold text-indigo-800">
+                {PT.planets[level.planet].name} · {PT.planets[level.planet].gLabel}
+              </span>
+            )}
           </div>
           <p className="truncate text-xs font-medium text-stone-600">{level.objective}</p>
         </div>
