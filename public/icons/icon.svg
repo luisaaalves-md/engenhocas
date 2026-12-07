@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF6EE" />
+      <stop offset="100%" stop-color="#EDE3CF" />
+    </linearGradient>
+    <radialGradient id="ball" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#EEFC7A" />
+      <stop offset="65%" stop-color="#C8E628" />
+      <stop offset="100%" stop-color="#87A80D" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="#D97706" />
+  <rect x="24" y="24" width="464" height="464" rx="88" fill="url(#bg)" />
+  <g stroke="#8A7D66" stroke-opacity="0.16" stroke-width="3">
+    <line x1="128" y1="24" x2="128" y2="488" />
+    <line x1="256" y1="24" x2="256" y2="488" />
+    <line x1="384" y1="24" x2="384" y2="488" />
+    <line x1="24" y1="128" x2="488" y2="128" />
+    <line x1="24" y1="256" x2="488" y2="256" />
+    <line x1="24" y1="384" x2="488" y2="384" />
+  </g>
+  <!-- Rampa de madeira inclinada -->
+  <g transform="translate(260 330) rotate(14)">
+    <rect x="-175" y="-22" width="350" height="44" rx="12" fill="#D79E61" stroke="#7C4A1E" stroke-width="8" />
+    <circle cx="-140" cy="0" r="9" fill="#475569" />
+    <circle cx="140" cy="0" r="9" fill="#475569" />
+  </g>
+  <!-- Bola de ténis -->
+  <circle cx="230" cy="212" r="78" fill="url(#ball)" stroke="#5F770A" stroke-width="8" />
+  <path d="M 182 155 A 62 62 0 0 1 182 269" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
+  <path d="M 278 155 A 62 62 0 0 0 278 269" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
+  <!-- Engrenagem decorativa no canto superior direito -->
+  <g transform="translate(384 128)" fill="#0284C7" stroke="#0C4A6E" stroke-width="5">
+    <circle cx="0" cy="0" r="32" />
+    <circle cx="0" cy="0" r="13" fill="#FAF6EE" />
+    <rect x="-8" y="-44" width="16" height="14" rx="4" />
+    <rect x="-8" y="30" width="16" height="14" rx="4" />
+    <rect x="-44" y="-8" width="14" height="16" rx="4" />
+    <rect x="30" y="-8" width="14" height="16" rx="4" />
+  </g>
+</svg>

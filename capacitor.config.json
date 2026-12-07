@@ -1,0 +1,8 @@
+{
+  "appId": "pt.engenhocas.app",
+  "appName": "Engenhocas",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#EBE4D6"
+  }
+}

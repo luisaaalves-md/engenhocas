@@ -1,0 +1,33 @@
+{
+  "name": "engenhocas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify-levels": "vitest run tests/levels-solvable.test.ts --reporter=verbose"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "matter-js": "^0.20.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/matter-js": "^0.19.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.0.0"
+  }
+}
