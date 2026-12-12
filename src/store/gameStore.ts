@@ -15,10 +15,11 @@ import { CAMPAIGN_LEVELS } from '../levels/campaign';
 import { createSandboxLevel } from '../levels/sandbox';
 import {
   loadCompletedLevels,
-  loadSandboxSlots,
-  type SandboxSlot,
+  loadSavedPuzzles,
+  MAX_SAVED_PUZZLES,
+  type SavedPuzzle,
   saveCompletedLevels,
-  saveSandboxSlots,
+  saveSavedPuzzles,
 } from './persistence';
 
 export type GameMode = 'edit' | 'running' | 'won';
@@ -49,7 +50,8 @@ interface GameStoreState {
   activeInfoPart: PartType | null;
   levelSelectOpen: boolean;
   sandboxSlotsOpen: boolean;
-  sandboxSlots: Array<SandboxSlot | null>;
+  savedPuzzles: SavedPuzzle[];
+  activeSavedPuzzleId: string | null;
 
   getRemainingCount: (type: PartType) => number;
   isLevelUnlocked: (index: number) => boolean;
@@ -80,8 +82,10 @@ interface GameStoreState {
   closeLevelSelect: () => void;
   openSandboxSlots: () => void;
   closeSandboxSlots: () => void;
-  saveToSandboxSlot: (slotIndex: number) => void;
-  loadFromSandboxSlot: (slotIndex: number) => void;
+  saveNewPuzzle: (customName?: string) => boolean;
+  overwriteSavedPuzzle: (id: string, customName?: string) => boolean;
+  loadSavedPuzzle: (id: string) => void;
+  deleteSavedPuzzle: (id: string) => void;
 }
 
 function normalizeAngle(rad: number): number {
@@ -116,7 +120,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   activeInfoPart: null,
   levelSelectOpen: false,
   sandboxSlotsOpen: false,
-  sandboxSlots: loadSandboxSlots(),
+  savedPuzzles: loadSavedPuzzles(),
+  activeSavedPuzzleId: null,
 
   getRemainingCount: (type) => {
     const { level, placedParts } = get();
@@ -357,6 +362,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       placedParts: [],
       selectedPartId: null,
       toastMessage: null,
+      activeSavedPuzzleId: null,
       levelSelectOpen: false,
       sandboxSlotsOpen: false,
     });
@@ -392,6 +398,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       placedParts: [],
       selectedPartId: null,
       toastMessage: null,
+      activeSavedPuzzleId: null,
       levelSelectOpen: false,
       sandboxSlotsOpen: false,
     });
@@ -417,44 +424,112 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   openSandboxSlots: () => set({ sandboxSlotsOpen: true }),
   closeSandboxSlots: () => set({ sandboxSlotsOpen: false }),
 
-  saveToSandboxSlot: (slotIndex) => {
+  saveNewPuzzle: (customName) => {
     const state = get();
-    if (slotIndex < 0 || slotIndex > 2) return;
-    const nextSlots = [...state.sandboxSlots];
-    nextSlots[slotIndex] = {
-      savedAt: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+    if (state.placedParts.length === 0) return false;
+    if (state.savedPuzzles.length >= MAX_SAVED_PUZZLES) {
+      set({ toastMessage: PT.sandboxSlots.limitReached });
+      return false;
+    }
+
+    const trimmed = customName?.trim() ?? '';
+    const name = trimmed || `${PT.sandboxSlots.defaultPrefix} ${state.savedPuzzles.length + 1}`;
+    const newPuzzle: SavedPuzzle = {
+      id: `puzzle-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      savedAt: new Date().toLocaleString('pt-PT', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
       planet: state.planet,
       placedParts: state.placedParts.map((p) => ({ ...p })),
     };
-    saveSandboxSlots(nextSlots);
+
+    const nextPuzzles = [newPuzzle, ...state.savedPuzzles];
+    if (!saveSavedPuzzles(nextPuzzles)) {
+      set({ toastMessage: PT.sandboxSlots.storageError });
+      return false;
+    }
+
     set({
-      sandboxSlots: nextSlots,
+      savedPuzzles: nextPuzzles,
+      activeSavedPuzzleId: newPuzzle.id,
       sandboxSlotsOpen: false,
       toastMessage: PT.sandboxSlots.savedToast,
     });
+    return true;
   },
 
-  loadFromSandboxSlot: (slotIndex) => {
+  overwriteSavedPuzzle: (id, customName) => {
     const state = get();
-    const slot = state.sandboxSlots[slotIndex];
-    if (!slot) return;
+    if (state.placedParts.length === 0) return false;
+    const existing = state.savedPuzzles.find((p) => p.id === id);
+    if (!existing) return false;
+
+    const trimmed = customName?.trim() ?? '';
+    const updated: SavedPuzzle = {
+      ...existing,
+      name: trimmed || existing.name,
+      savedAt: new Date().toLocaleString('pt-PT', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      planet: state.planet,
+      placedParts: state.placedParts.map((p) => ({ ...p })),
+    };
+
+    const nextPuzzles = [updated, ...state.savedPuzzles.filter((p) => p.id !== id)];
+    if (!saveSavedPuzzles(nextPuzzles)) {
+      set({ toastMessage: PT.sandboxSlots.storageError });
+      return false;
+    }
+
+    set({
+      savedPuzzles: nextPuzzles,
+      activeSavedPuzzleId: id,
+      sandboxSlotsOpen: false,
+      toastMessage: PT.sandboxSlots.updatedToast,
+    });
+    return true;
+  },
+
+  loadSavedPuzzle: (id) => {
+    const state = get();
+    const puzzle = state.savedPuzzles.find((p) => p.id === id);
+    if (!puzzle) return;
 
     soundEngine.setFanActive(false);
-    const maxCounter = slot.placedParts.reduce((max, p) => {
+    const maxCounter = puzzle.placedParts.reduce((max, p) => {
       const m = /^part-(\d+)$/.exec(p.id);
       return m ? Math.max(max, Number(m[1])) : max;
     }, 0);
 
     set({
       screen: 'sandbox',
-      planet: slot.planet,
-      level: createSandboxLevel(slot.planet),
+      planet: puzzle.planet,
+      level: createSandboxLevel(puzzle.planet),
       mode: 'edit',
-      placedParts: slot.placedParts.map((p) => ({ ...p })),
+      placedParts: puzzle.placedParts.map((p) => ({ ...p })),
       nextPartCounter: maxCounter + 1,
       selectedPartId: null,
+      activeSavedPuzzleId: puzzle.id,
       sandboxSlotsOpen: false,
       toastMessage: PT.sandboxSlots.loadedToast,
+    });
+  },
+
+  deleteSavedPuzzle: (id) => {
+    const state = get();
+    const nextPuzzles = state.savedPuzzles.filter((p) => p.id !== id);
+    saveSavedPuzzles(nextPuzzles);
+    set({
+      savedPuzzles: nextPuzzles,
+      activeSavedPuzzleId: state.activeSavedPuzzleId === id ? null : state.activeSavedPuzzleId,
+      toastMessage: PT.sandboxSlots.deletedToast,
     });
   },
 }));

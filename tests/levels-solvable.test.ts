@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROTATION_SNAP_RAD } from '../src/engine/constants';
 import { PLANET_ORDER } from '../src/engine/gravity';
 import { Simulation } from '../src/engine/simulation';
 import type { PartType, PlacedPart } from '../src/engine/types';
@@ -8,9 +9,9 @@ import { createSandboxLevel } from '../src/levels/sandbox';
 
 const MAX_SIM_TICKS = 1200; // 20 segundos a 60 Hz
 
-describe('Campanha — Verificação headless dos 28 níveis', () => {
-  it('contém exatamente 28 níveis numerados de 1 a 28 com capítulo e cartão científico', () => {
-    expect(CAMPAIGN_LEVELS).toHaveLength(28);
+describe('Campanha — Verificação headless dos 58 níveis', () => {
+  it('contém exatamente 58 níveis numerados de 1 a 58 com capítulo e cartão científico', () => {
+    expect(CAMPAIGN_LEVELS).toHaveLength(58);
     CAMPAIGN_LEVELS.forEach((lvl, idx) => {
       expect(lvl.number).toBe(idx + 1);
       expect(lvl.chapter.length).toBeGreaterThan(0);
@@ -38,11 +39,13 @@ describe('Campanha — Verificação headless dos 28 níveis', () => {
         expect(used).toBeLessThanOrEqual(limit);
       }
 
-      // 3. Cada peça da solução passa validatePlacement
+      // 3. Cada peça da solução passa validatePlacement e usa ângulo múltiplo de 15°
       const placedAcc: PlacedPart[] = [];
       for (const part of level.referenceSolution) {
         const check = validatePlacement(part, placedAcc, level);
         expect(check.valid).toBe(true);
+        const snapRatio = part.angle / ROTATION_SNAP_RAD;
+        expect(Math.abs(snapRatio - Math.round(snapRatio))).toBeLessThan(1e-6);
         placedAcc.push(part);
       }
 
@@ -56,14 +59,17 @@ describe('Campanha — Verificação headless dos 28 níveis', () => {
     });
   }
 
-  it('Nível 8 e Nível 28 combinam múltiplas ferramentas e mantêm determinismo', () => {
+  it('Níveis 8, 28 e 58 combinam múltiplas ferramentas e mantêm determinismo', () => {
     const level8 = CAMPAIGN_LEVELS[7];
     expect(new Set(level8.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(4);
 
     const level28 = CAMPAIGN_LEVELS[27];
     expect(new Set(level28.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(5);
 
-    for (const targetLevel of [level8, level28]) {
+    const level58 = CAMPAIGN_LEVELS[57];
+    expect(new Set(level58.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(6);
+
+    for (const targetLevel of [level8, level28, level58]) {
       const run1 = new Simulation(targetLevel, targetLevel.referenceSolution);
       while (!run1.goalReached && run1.tick < MAX_SIM_TICKS) {
         run1.stepFixed();

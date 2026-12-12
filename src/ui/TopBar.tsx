@@ -17,22 +17,59 @@ import { TIME_SCALES } from '../engine/constants';
 import { PT } from '../i18n/pt-PT';
 import { CAMPAIGN_LEVELS } from '../levels/campaign';
 import { useGameStore } from '../store/gameStore';
+import { MAX_SAVED_PUZZLES } from '../store/persistence';
+
+interface WebKitDocument extends Document {
+  webkitFullscreenElement?: Element | null;
+  webkitFullscreenEnabled?: boolean;
+  webkitExitFullscreen?: () => Promise<void> | void;
+}
+
+interface WebKitElement extends HTMLElement {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+}
+
+function getFullscreenElement(): Element | null {
+  if (typeof document === 'undefined') return null;
+  const doc = document as WebKitDocument;
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
+function supportsFullscreen(): boolean {
+  if (typeof document === 'undefined') return false;
+  const doc = document as WebKitDocument;
+  const root = document.documentElement as WebKitElement;
+  if (doc.fullscreenEnabled === false || doc.webkitFullscreenEnabled === false) {
+    return false;
+  }
+  return Boolean(root.requestFullscreen || root.webkitRequestFullscreen);
+}
 
 export function TopBar() {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const canFullscreen = supportsFullscreen();
 
   useEffect(() => {
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsFullscreen(Boolean(getFullscreenElement()));
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, []);
 
   const toggleFullscreen = async () => {
     try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
+      const doc = document as WebKitDocument;
+      const root = document.documentElement as WebKitElement;
+      if (!getFullscreenElement()) {
+        const req = root.requestFullscreen ?? root.webkitRequestFullscreen;
+        if (req) {
+          await Promise.resolve(req.call(root));
+        }
         const orientation = screen.orientation as unknown as {
           lock?: (type: string) => Promise<void>;
         };
@@ -40,7 +77,10 @@ export function TopBar() {
           await orientation.lock('landscape').catch(() => {});
         }
       } else {
-        await document.exitFullscreen();
+        const exit = doc.exitFullscreen ?? doc.webkitExitFullscreen;
+        if (exit) {
+          await Promise.resolve(exit.call(doc));
+        }
       }
     } catch {
       // Ignorar se o browser bloquear ecrã inteiro
@@ -54,6 +94,7 @@ export function TopBar() {
   const timeScale = useGameStore((s) => s.timeScale);
   const xrayEnabled = useGameStore((s) => s.xrayEnabled);
   const muted = useGameStore((s) => s.muted);
+  const savedPuzzles = useGameStore((s) => s.savedPuzzles);
 
   const startSimulation = useGameStore((s) => s.startSimulation);
   const resetToEdit = useGameStore((s) => s.resetToEdit);
@@ -129,6 +170,9 @@ export function TopBar() {
           >
             <FolderOpen className="h-4.5 w-4.5 text-indigo-600" />
             <span>{PT.buttons.slots}</span>
+            <span className="rounded-full bg-indigo-200/80 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-950">
+              {savedPuzzles.length}/{MAX_SAVED_PUZZLES}
+            </span>
           </button>
         )}
 
@@ -189,15 +233,17 @@ export function TopBar() {
         </button>
 
         {/* Botão Ecrã Inteiro */}
-        <button
-          type="button"
-          onClick={() => void toggleFullscreen()}
-          aria-label={isFullscreen ? PT.buttons.exitFullscreen : PT.buttons.fullscreen}
-          title={isFullscreen ? PT.buttons.exitFullscreen : PT.buttons.fullscreen}
-          className="flex h-[52px] w-[52px] items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700 transition hover:bg-stone-50 active:scale-95"
-        >
-          {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
-        </button>
+        {canFullscreen && (
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            aria-label={isFullscreen ? PT.buttons.exitFullscreen : PT.buttons.fullscreen}
+            title={isFullscreen ? PT.buttons.exitFullscreen : PT.buttons.fullscreen}
+            className="flex h-[52px] w-[52px] items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700 transition hover:bg-stone-50 active:scale-95"
+          >
+            {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+          </button>
+        )}
 
         {isEdit ? (
           <>
