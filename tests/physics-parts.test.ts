@@ -240,4 +240,73 @@ describe('Catálogo completo de peças físicas (Fase 2)', () => {
     expect(snapA.hash).toBe(snapB.hash);
     expect(snapA).toEqual(snapB);
   });
+
+  it('plataforma de vidro resiste a queda baixa ou bola leve, mas parte com bola de ferro de grande altura', () => {
+    // 1. Queda baixa (~70 px) da bola de ferro não parte o vidro
+    const lowIronLevel = makeEmptyLevel({
+      fixedParts: [{ id: 'g', type: 'glass_platform', x: 500, y: 500, angle: 0 }],
+      initialDynamicParts: [{ id: 'bi', type: 'ball_iron', x: 500, y: 402, angle: 0 }],
+    });
+    const simLow = new Simulation(lowIronLevel, []);
+    for (let i = 0; i < 90; i++) simLow.stepFixed();
+    expect(simLow.forceState.brokenGlassIds.has('g')).toBe(false);
+    expect(simLow.world.instances.get('bi')!.primaryBody.position.y).toBeLessThan(500);
+
+    // 2. Queda alta (~300 px) da bola de ténis leve também não parte o vidro
+    const highTennisLevel = makeEmptyLevel({
+      fixedParts: [{ id: 'g', type: 'glass_platform', x: 500, y: 600, angle: 0 }],
+      initialDynamicParts: [{ id: 'bt', type: 'ball_tennis', x: 500, y: 260, angle: 0 }],
+    });
+    const simTennis = new Simulation(highTennisLevel, []);
+    for (let i = 0; i < 120; i++) simTennis.stepFixed();
+    expect(simTennis.forceState.brokenGlassIds.has('g')).toBe(false);
+    expect(simTennis.world.instances.get('bt')!.primaryBody.position.y).toBeLessThan(600);
+
+    // 3. Queda alta (~300 px) da bola de ferro parte o vidro, emite glass_break e deixa a bola atravessar
+    const highIronLevel = makeEmptyLevel({
+      fixedParts: [{ id: 'g', type: 'glass_platform', x: 500, y: 600, angle: 0 }],
+      initialDynamicParts: [{ id: 'bi', type: 'ball_iron', x: 500, y: 260, angle: 0 }],
+    });
+    const simHigh = new Simulation(highIronLevel, []);
+    let breakEvents = 0;
+    for (let i = 0; i < 120; i++) {
+      simHigh.stepFixed();
+      for (const ev of simHigh.consumeEvents()) {
+        if (ev.type === 'glass_break' && ev.partId === 'g') breakEvents += 1;
+      }
+    }
+    expect(breakEvents).toBe(1);
+    expect(simHigh.forceState.brokenGlassIds.has('g')).toBe(true);
+    expect(simHigh.world.instances.get('bi')!.primaryBody.position.y).toBeGreaterThan(680);
+  });
+
+  it('roldana mantém equilíbrio vazia e eleva o prato oposto quando a bola de ferro cai num lado', () => {
+    // 1. Vazia mantém-se em equilíbrio
+    const emptyPulleyLevel = makeEmptyLevel({
+      fixedParts: [{ id: 'p', type: 'pulley', x: 600, y: 500, angle: 0 }],
+    });
+    const simEmpty = new Simulation(emptyPulleyLevel, []);
+    for (let i = 0; i < 90; i++) simEmpty.stepFixed();
+    expect(Math.abs(simEmpty.world.pulleys[0].offset)).toBeLessThan(2);
+
+    // 2. Bola de ferro no prato esquerdo baixa o prato esquerdo e eleva a bola de ténis do prato direito
+    const liftLevel = makeEmptyLevel({
+      fixedParts: [{ id: 'p', type: 'pulley', x: 600, y: 560, angle: 0 }],
+      initialDynamicParts: [
+        { id: 'bi', type: 'ball_iron', x: 520, y: 420, angle: 0 },
+        { id: 'bt', type: 'ball_tennis', x: 680, y: 550, angle: 0 },
+      ],
+    });
+    const simLift = new Simulation(liftLevel, []);
+    let minTennisY = 9999;
+    for (let i = 0; i < 150; i++) {
+      simLift.stepFixed();
+      const ty = simLift.world.instances.get('bt')!.primaryBody.position.y;
+      if (ty < minTennisY) minTennisY = ty;
+    }
+    const pulley = simLift.world.pulleys[0];
+    expect(pulley.offset).toBeGreaterThan(40);
+    expect(pulley.rightPan.position.y).toBeLessThan(pulley.leftPan.position.y - 80);
+    expect(minTennisY).toBeLessThan(530);
+  });
 });

@@ -38,6 +38,17 @@ export const CONVEYOR_ACCEL = 0.28;
 export const BALLOON_BUOYANCY_FACTOR = 1.42;
 export const SEESAW_MAX_ANGLE = 0.72; // ~41°
 
+/** Plataforma de vidro quebrável (energia cinética normal 0.5 * m * v_n²). */
+export const GLASS_CRACK_ENERGY = 580;
+export const GLASS_BREAK_ENERGY = 1050;
+
+/** Roldana dupla com dois pratos acoplados por corda inextensível. */
+export const PULLEY_PAN_WIDTH = 80;
+export const PULLEY_PAN_HEIGHT = 16;
+export const PULLEY_WHEEL_RADIUS = 20;
+export const PULLEY_MAX_SPEED = 9.5;
+export const PULLEY_DAMPING = 0.985;
+
 export const TRAIL_SAMPLE_INTERVAL = 2;
 export const TRAIL_MAX_POINTS = 180;
 

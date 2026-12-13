@@ -47,4 +47,13 @@ export const MATERIALS: Record<MaterialId, MaterialProperties> = {
     density: 0.0085,
     magnetic: true,
   },
+  glass: {
+    id: 'glass',
+    friction: 0.12,
+    frictionStatic: 0.16,
+    frictionAir: 0.002,
+    restitution: 0.18,
+    density: 0.0024,
+    magnetic: false,
+  },
 };

@@ -15,10 +15,12 @@ export function createSandboxLevel(planet: PlanetId): LevelDefinition {
     inventory: {
       ramp_wood: Infinity,
       ramp_ice: Infinity,
+      glass_platform: Infinity,
       trampoline: Infinity,
       fan: Infinity,
       magnet: Infinity,
       seesaw: Infinity,
+      pulley: Infinity,
       conveyor: Infinity,
       domino: Infinity,
       ball_tennis: Infinity,

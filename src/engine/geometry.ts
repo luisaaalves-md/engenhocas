@@ -1,4 +1,10 @@
-import { WORLD_HEIGHT, WORLD_MARGIN, WORLD_WIDTH } from './constants';
+import {
+  PULLEY_PAN_HEIGHT,
+  PULLEY_PAN_WIDTH,
+  WORLD_HEIGHT,
+  WORLD_MARGIN,
+  WORLD_WIDTH,
+} from './constants';
 import { getPartDimensions, PART_CATALOG } from './parts';
 import type { PlacedPart, RectZone } from './types';
 
@@ -128,8 +134,54 @@ function shapesOverlap(a: ShapeProxy, b: ShapeProxy, padding = 0): boolean {
   );
 }
 
+function toCollisionProxies(part: PlacedPart): ShapeProxy[] {
+  if (part.type !== 'pulley') {
+    return [toShapeProxy(part)];
+  }
+  const dims = getPartDimensions(part);
+  const halfSpan = Math.max(44, (dims.width - PULLEY_PAN_WIDTH) / 2);
+  const wheelY = part.y - dims.height / 2 + 24;
+  const panY = part.y + 24;
+  return [
+    {
+      kind: 'obb',
+      x: part.x,
+      y: wheelY,
+      halfW: dims.width / 2 - 4,
+      halfH: 22,
+      angle: 0,
+    },
+    {
+      kind: 'obb',
+      x: part.x - halfSpan,
+      y: panY,
+      halfW: PULLEY_PAN_WIDTH / 2,
+      halfH: PULLEY_PAN_HEIGHT / 2,
+      angle: 0,
+    },
+    {
+      kind: 'obb',
+      x: part.x + halfSpan,
+      y: panY,
+      halfW: PULLEY_PAN_WIDTH / 2,
+      halfH: PULLEY_PAN_HEIGHT / 2,
+      angle: 0,
+    },
+  ];
+}
+
 export function partsOverlap(a: PlacedPart, b: PlacedPart, padding = 1): boolean {
-  return shapesOverlap(toShapeProxy(a), toShapeProxy(b), padding);
+  if (a.type === 'pulley' && b.type === 'pulley') {
+    return shapesOverlap(toShapeProxy(a), toShapeProxy(b), padding);
+  }
+  const proxiesA = toCollisionProxies(a);
+  const proxiesB = toCollisionProxies(b);
+  for (const pa of proxiesA) {
+    for (const pb of proxiesB) {
+      if (shapesOverlap(pa, pb, padding)) return true;
+    }
+  }
+  return false;
 }
 
 export function partOverlapsZone(part: PlacedPart, zone: RectZone): boolean {
@@ -141,7 +193,7 @@ export function partOverlapsZone(part: PlacedPart, zone: RectZone): boolean {
     halfH: zone.height / 2,
     angle: 0,
   };
-  return shapesOverlap(toShapeProxy(part), zoneProxy, 0);
+  return toCollisionProxies(part).some((p) => shapesOverlap(p, zoneProxy, 0));
 }
 
 export function partInsideWorld(part: PlacedPart): boolean {

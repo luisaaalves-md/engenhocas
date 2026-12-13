@@ -66,6 +66,42 @@ export class ParticleSystem {
           angle: 0,
           spin: 0,
         });
+      } else if (ev.type === 'glass_crack') {
+        for (let i = 0; i < 6; i++) {
+          const ang = -Math.PI + this.nextRand() * Math.PI * 2;
+          const spd = 40 + this.nextRand() * 90;
+          this.particles.push({
+            kind: 'spark',
+            x: ev.x,
+            y: ev.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0,
+            maxLife: 0.35,
+            size: 2.5,
+            color: '#BAE6FD',
+            angle: 0,
+            spin: 0,
+          });
+        }
+      } else if (ev.type === 'glass_break') {
+        for (let i = 0; i < 18; i++) {
+          const ang = -Math.PI + this.nextRand() * Math.PI * 2;
+          const spd = 70 + this.nextRand() * 190;
+          this.particles.push({
+            kind: 'confetti',
+            x: ev.x + (this.nextRand() - 0.5) * 140,
+            y: ev.y + (this.nextRand() - 0.5) * 10,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            life: 0,
+            maxLife: 0.65 + this.nextRand() * 0.35,
+            size: 4 + this.nextRand() * 4,
+            color: i % 3 === 0 ? '#FFFFFF' : i % 3 === 1 ? '#7DD3FC' : '#BAE6FD',
+            angle: this.nextRand() * Math.PI * 2,
+            spin: (this.nextRand() - 0.5) * 14,
+          });
+        }
       } else if (ev.type === 'goal_won') {
         for (let i = 0; i < 36; i++) {
           const ang = -Math.PI * 0.9 + this.nextRand() * Math.PI * 0.8;

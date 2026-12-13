@@ -1,5 +1,11 @@
 import Matter from 'matter-js';
-import { BOUNDARY_THICKNESS, WORLD_HEIGHT, WORLD_WIDTH } from './constants';
+import {
+  BOUNDARY_THICKNESS,
+  PULLEY_PAN_HEIGHT,
+  PULLEY_PAN_WIDTH,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from './constants';
 import { MATERIALS } from './materials';
 import { getPartDimensions, PART_CATALOG } from './parts';
 import type { BodyPluginMeta, LevelDefinition, PartType, PlacedPart } from './types';
@@ -55,6 +61,33 @@ export interface SeesawInstance {
   pivotY: number;
 }
 
+export interface GlassPlatformInstance {
+  partId: string;
+  body: Matter.Body;
+  x: number;
+  y: number;
+  angle: number;
+  width: number;
+  height: number;
+}
+
+export interface PulleyInstance {
+  partId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  leftPan: Matter.Body;
+  rightPan: Matter.Body;
+  leftX: number;
+  rightX: number;
+  wheelY: number;
+  basePanY: number;
+  maxTravel: number;
+  offset: number;
+  wheelAngle: number;
+}
+
 export interface BellInstance {
   partId: string;
   x: number;
@@ -75,6 +108,8 @@ export interface WorldInstance {
   trampolines: TrampolineInstance[];
   conveyors: ConveyorInstance[];
   seesaws: SeesawInstance[];
+  glassPlatforms: GlassPlatformInstance[];
+  pulleys: PulleyInstance[];
   allRenderBodies: Matter.Body[];
   allBodies: Matter.Body[];
 }
@@ -394,6 +429,63 @@ function createPartBodies(
     return { bodies: [plank], primaryBody: plank, constraints: [constraint] };
   }
 
+  if (part.type === 'pulley') {
+    const halfSpan = Math.max(44, (dims.width - PULLEY_PAN_WIDTH) / 2);
+    const leftX = part.x - halfSpan;
+    const rightX = part.x + halfSpan;
+    const basePanY = part.y + 24;
+    const panOpts: Matter.IChamferableBodyDefinition = {
+      isStatic: false,
+      inertia: Infinity,
+      inverseInertia: 0,
+      friction: 0.48,
+      frictionStatic: 0.6,
+      frictionAir: 0.015,
+      restitution: 0.08,
+      density: 0.0025,
+      chamfer: { radius: 3 },
+      slop: 0.01,
+    };
+
+    const leftPan = Matter.Bodies.rectangle(
+      leftX,
+      basePanY,
+      PULLEY_PAN_WIDTH,
+      PULLEY_PAN_HEIGHT,
+      {
+        ...panOpts,
+        plugin: {
+          partId: part.id,
+          partType: 'pulley',
+          material: 'wood',
+          role: 'pulley_pan_left',
+          width: PULLEY_PAN_WIDTH,
+          height: PULLEY_PAN_HEIGHT,
+        } satisfies BodyPluginMeta,
+      },
+    );
+
+    const rightPan = Matter.Bodies.rectangle(
+      rightX,
+      basePanY,
+      PULLEY_PAN_WIDTH,
+      PULLEY_PAN_HEIGHT,
+      {
+        ...panOpts,
+        plugin: {
+          partId: part.id,
+          partType: 'pulley',
+          material: 'wood',
+          role: 'pulley_pan_right',
+          width: PULLEY_PAN_WIDTH,
+          height: PULLEY_PAN_HEIGHT,
+        } satisfies BodyPluginMeta,
+      },
+    );
+
+    return { bodies: [leftPan, rightPan], primaryBody: leftPan };
+  }
+
   const isBalloon = part.type === 'balloon_helium';
   const isIron = part.type === 'ball_iron';
   const isDomino = part.type === 'domino';
@@ -428,7 +520,7 @@ function createPartBodies(
   const chamferRadius =
     part.type === 'ramp_wood' || part.type === 'ramp_ice' || part.type === 'platform_static'
       ? 4
-      : isDomino
+      : part.type === 'glass_platform' || isDomino
         ? 2
         : 4;
 
@@ -489,6 +581,8 @@ export function buildWorld(level: LevelDefinition, placedParts: PlacedPart[]): W
   const trampolines: TrampolineInstance[] = [];
   const conveyors: ConveyorInstance[] = [];
   const seesaws: SeesawInstance[] = [];
+  const glassPlatforms: GlassPlatformInstance[] = [];
+  const pulleys: PulleyInstance[] = [];
   const allRenderBodies: Matter.Body[] = [];
   const allBodies: Matter.Body[] = [];
 
@@ -581,6 +675,38 @@ export function buildWorld(level: LevelDefinition, placedParts: PlacedPart[]): W
         pivotY: entry.part.y,
       });
     }
+    if (entry.part.type === 'glass_platform') {
+      const dims = getPartDimensions(entry.part);
+      glassPlatforms.push({
+        partId: entry.part.id,
+        body: created.primaryBody,
+        x: entry.part.x,
+        y: entry.part.y,
+        angle: entry.part.angle,
+        width: dims.width,
+        height: dims.height,
+      });
+    }
+    if (entry.part.type === 'pulley') {
+      const dims = getPartDimensions(entry.part);
+      const halfSpan = Math.max(44, (dims.width - PULLEY_PAN_WIDTH) / 2);
+      pulleys.push({
+        partId: entry.part.id,
+        x: entry.part.x,
+        y: entry.part.y,
+        width: dims.width,
+        height: dims.height,
+        leftPan: created.bodies[0],
+        rightPan: created.bodies[1],
+        leftX: entry.part.x - halfSpan,
+        rightX: entry.part.x + halfSpan,
+        wheelY: entry.part.y - dims.height / 2 + 24,
+        basePanY: entry.part.y + 24,
+        maxTravel: Math.max(36, dims.height / 2 - 44),
+        offset: 0,
+        wheelAngle: 0,
+      });
+    }
     if (entry.part.type === 'balloon_helium') {
       balloons.push(created.primaryBody);
     }
@@ -590,7 +716,7 @@ export function buildWorld(level: LevelDefinition, placedParts: PlacedPart[]): W
     }
 
     const spec = PART_CATALOG[entry.part.type];
-    if (!spec.isStatic && entry.part.type !== 'seesaw') {
+    if (!spec.isStatic && entry.part.type !== 'seesaw' && entry.part.type !== 'pulley') {
       dynamicBodies.push(created.primaryBody);
     }
 
@@ -616,6 +742,8 @@ export function buildWorld(level: LevelDefinition, placedParts: PlacedPart[]): W
     trampolines,
     conveyors,
     seesaws,
+    glassPlatforms,
+    pulleys,
     allRenderBodies,
     allBodies,
   };

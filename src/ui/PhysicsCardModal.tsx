@@ -27,6 +27,16 @@ export function PartThumbnail({ type, size = 'sm' }: { type: PartType; size?: 's
           </g>
         </svg>
       );
+    case 'glass_platform':
+      return (
+        <svg viewBox="0 0 80 40" className={cls} aria-hidden="true">
+          <rect x="10" y="15" width="60" height="10" rx="2" fill="rgba(186,230,253,0.7)" stroke="#0284C7" strokeWidth="2" />
+          <line x1="22" y1="16" x2="18" y2="24" stroke="#FFFFFF" strokeWidth="2" />
+          <line x1="48" y1="16" x2="44" y2="24" stroke="#FFFFFF" strokeWidth="2" />
+          <rect x="6" y="13" width="8" height="14" rx="2" fill="#475569" stroke="#1E293B" strokeWidth="1.5" />
+          <rect x="66" y="13" width="8" height="14" rx="2" fill="#475569" stroke="#1E293B" strokeWidth="1.5" />
+        </svg>
+      );
     case 'trampoline':
       return (
         <svg viewBox="0 0 80 44" className={cls} aria-hidden="true">
@@ -66,6 +76,19 @@ export function PartThumbnail({ type, size = 'sm' }: { type: PartType; size?: 's
             <rect x="-34" y="-4.5" width="68" height="9" rx="3" fill="#D79E61" stroke="#7C4A1E" strokeWidth="2" />
             <circle cx="0" cy="0" r="2.5" fill="#E5E7EB" />
           </g>
+        </svg>
+      );
+    case 'pulley':
+      return (
+        <svg viewBox="0 0 80 48" className={cls} aria-hidden="true">
+          <rect x="14" y="4" width="52" height="5" rx="2" fill="#475569" />
+          <line x1="20" y1="13" x2="60" y2="13" stroke="#92400E" strokeWidth="2.2" />
+          <line x1="16" y1="15" x2="16" y2="38" stroke="#92400E" strokeWidth="2.2" />
+          <line x1="64" y1="15" x2="64" y2="27" stroke="#92400E" strokeWidth="2.2" />
+          <circle cx="22" cy="14" r="6" fill="#E2E8F0" stroke="#334155" strokeWidth="1.8" />
+          <circle cx="58" cy="14" r="6" fill="#E2E8F0" stroke="#334155" strokeWidth="1.8" />
+          <rect x="6" y="38" width="20" height="6" rx="2" fill="#D79E61" stroke="#7C4A1E" strokeWidth="1.6" />
+          <rect x="54" y="27" width="20" height="6" rx="2" fill="#D79E61" stroke="#7C4A1E" strokeWidth="1.6" />
         </svg>
       );
     case 'conveyor':

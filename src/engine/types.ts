@@ -1,14 +1,16 @@
 import type { PlanetId } from './gravity';
 
-export type MaterialId = 'wood' | 'rubber' | 'ice' | 'metal';
+export type MaterialId = 'wood' | 'rubber' | 'ice' | 'metal' | 'glass';
 
 export type PartType =
   | 'ramp_wood'
   | 'ramp_ice'
+  | 'glass_platform'
   | 'trampoline'
   | 'fan'
   | 'magnet'
   | 'seesaw'
+  | 'pulley'
   | 'conveyor'
   | 'domino'
   | 'ball_tennis'
@@ -27,6 +29,7 @@ export type PartShape =
   | 'fan'
   | 'magnet'
   | 'seesaw'
+  | 'pulley'
   | 'conveyor'
   | 'bell';
 
@@ -92,7 +95,15 @@ export interface BodyPluginMeta {
   partId: string;
   partType: PartType;
   material: MaterialId;
-  role: 'main' | 'wall' | 'goal_sensor' | 'spring_sensor' | 'bell_sensor' | 'boundary';
+  role:
+    | 'main'
+    | 'wall'
+    | 'goal_sensor'
+    | 'spring_sensor'
+    | 'bell_sensor'
+    | 'pulley_pan_left'
+    | 'pulley_pan_right'
+    | 'boundary';
   isTarget?: boolean;
   isSeesaw?: boolean;
   width?: number;
@@ -111,6 +122,8 @@ export type SimulationEvent =
     }
   | { type: 'spring'; partId: string; x: number; y: number }
   | { type: 'bell'; partId: string; x: number; y: number }
+  | { type: 'glass_crack'; partId: string; x: number; y: number }
+  | { type: 'glass_break'; partId: string; x: number; y: number }
   | { type: 'goal_won'; x: number; y: number };
 
 export interface TrailPoint {

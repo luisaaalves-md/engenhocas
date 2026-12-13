@@ -1,6 +1,8 @@
 import Matter from 'matter-js';
 import {
   FIXED_DT_MS,
+  GLASS_BREAK_ENERGY,
+  GLASS_CRACK_ENERGY,
   GOAL_DWELL_TICKS,
   MAX_FRAME_DT_MS,
   MAX_SUBSTEPS_PER_FRAME,
@@ -10,6 +12,7 @@ import {
 import {
   applyCustomForces,
   createForceRuntimeState,
+  enforcePulleyConstraints,
   type ForceRuntimeState,
 } from './forces';
 import type {
@@ -65,6 +68,13 @@ export class Simulation {
   private prevTransforms: Map<number, BodyTransform>;
   private currTransforms: Map<number, BodyTransform>;
   private pendingEvents: SimulationEvent[] = [];
+  private preStepVelocities = new Map<number, { x: number; y: number }>();
+  private pendingGlassBreaks: Array<{
+    glassId: string;
+    dynBody: Matter.Body;
+    preVx: number;
+    preVy: number;
+  }> = [];
 
   constructor(level: LevelDefinition, placedParts: PlacedPart[]) {
     this.level = level;
@@ -90,6 +100,42 @@ export class Simulation {
         const metaB = bodyB.plugin as BodyPluginMeta | undefined;
         const matA = metaA?.material ?? 'wood';
         const matB = metaB?.material ?? 'wood';
+
+        // Verificar impacto em plataforma de vidro
+        const aIsGlass = metaA?.partType === 'glass_platform';
+        const bIsGlass = metaB?.partType === 'glass_platform';
+        if (aIsGlass !== bIsGlass) {
+          const glassBody = aIsGlass ? bodyA : bodyB;
+          const dynBody = aIsGlass ? bodyB : bodyA;
+          const glassMeta = aIsGlass ? metaA : metaB;
+          if (glassMeta && !dynBody.isStatic && !this.forceState.brokenGlassIds.has(glassMeta.partId)) {
+            const preVel = this.preStepVelocities.get(dynBody.id) ?? dynBody.velocity;
+            const nx = -Math.sin(glassBody.angle);
+            const ny = Math.cos(glassBody.angle);
+            const vNorm = Math.abs(preVel.x * nx + preVel.y * ny);
+            const impactEnergy = 0.5 * dynBody.mass * vNorm * vNorm;
+
+            if (impactEnergy >= GLASS_BREAK_ENERGY) {
+              this.pendingGlassBreaks.push({
+                glassId: glassMeta.partId,
+                dynBody,
+                preVx: preVel.x,
+                preVy: preVel.y,
+              });
+            } else if (
+              impactEnergy >= GLASS_CRACK_ENERGY &&
+              !this.forceState.crackedGlassIds.has(glassMeta.partId)
+            ) {
+              this.forceState.crackedGlassIds.add(glassMeta.partId);
+              this.pendingEvents.push({
+                type: 'glass_crack',
+                partId: glassMeta.partId,
+                x: dynBody.position.x,
+                y: dynBody.position.y,
+              });
+            }
+          }
+        }
 
         const cx = (bodyA.position.x + bodyB.position.x) * 0.5;
         const cy = (bodyA.position.y + bodyB.position.y) * 0.5;
@@ -125,11 +171,38 @@ export class Simulation {
   public stepFixed(): void {
     this.prevTransforms = this.currTransforms;
 
+    this.preStepVelocities.clear();
+    for (const body of this.world.dynamicBodies) {
+      this.preStepVelocities.set(body.id, { x: body.velocity.x, y: body.velocity.y });
+    }
+    this.pendingGlassBreaks = [];
+
     applyCustomForces(this.world, this.tick, this.forceState, (ev) => {
       this.pendingEvents.push(ev);
     });
 
     Matter.Engine.update(this.world.engine, FIXED_DT_MS);
+
+    for (const item of this.pendingGlassBreaks) {
+      if (this.forceState.brokenGlassIds.has(item.glassId)) continue;
+      const glass = this.world.glassPlatforms.find((g) => g.partId === item.glassId);
+      if (!glass) continue;
+
+      this.forceState.brokenGlassIds.add(glass.partId);
+      Matter.Composite.remove(this.world.engine.world, glass.body);
+      Matter.Body.setVelocity(item.dynBody, {
+        x: item.preVx * 0.85,
+        y: item.preVy * 0.85,
+      });
+      this.pendingEvents.push({
+        type: 'glass_break',
+        partId: glass.partId,
+        x: glass.x,
+        y: glass.y,
+      });
+    }
+
+    enforcePulleyConstraints(this.world);
     this.tick += 1;
 
     this.evaluateGoalState();
@@ -159,9 +232,13 @@ export class Simulation {
   private evaluateGoalState(): void {
     if (this.goalReached) return;
 
-    // 1. Verificar campainhas (qualquer corpo dinâmico que toque o sensor)
+    // 1. Verificar campainhas (objetos dinâmicos ou pratos da roldana)
     for (const bell of this.world.bellGoals) {
-      for (const body of this.world.dynamicBodies) {
+      const candidates: Matter.Body[] = [...this.world.dynamicBodies];
+      for (const pulley of this.world.pulleys) {
+        candidates.push(pulley.leftPan, pulley.rightPan);
+      }
+      for (const body of candidates) {
         const hit = Matter.Collision.collides(body, bell.sensor);
         if (hit && hit.collided) {
           this.goalReached = true;
@@ -292,6 +369,7 @@ export class Simulation {
       tick: this.tick,
       goalReached: this.goalReached,
       goalDwellTicks: this.goalDwellTicks,
+      brokenGlass: [...this.forceState.brokenGlassIds].sort(),
       bodies,
     });
 

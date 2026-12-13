@@ -83,7 +83,12 @@ export function renderScene(
     if (!inst) {
       return { part, x: part.x, y: part.y, angle: part.angle };
     }
-    if (part.type === 'goal_basket' || part.type === 'trampoline' || part.type === 'goal_bell') {
+    if (
+      part.type === 'goal_basket' ||
+      part.type === 'trampoline' ||
+      part.type === 'goal_bell' ||
+      part.type === 'pulley'
+    ) {
       return { part, x: part.x, y: part.y, angle: part.angle };
     }
     const interp = state.simulation.getInterpolatedTransform(inst.primaryBody.id, state.alpha);
@@ -100,6 +105,12 @@ export function renderScene(
 
   // 1. Passagem de sombras projetadas
   for (const item of resolved) {
+    if (
+      item.part.type === 'glass_platform' &&
+      state.simulation?.forceState.brokenGlassIds.has(item.part.id)
+    ) {
+      continue;
+    }
     drawPartShadow(ctx, item.part, item.x, item.y, item.angle);
   }
 
@@ -121,6 +132,27 @@ export function renderScene(
         ? levelWon || (state.simulation?.completedBaskets.has(item.part.id) ?? false)
         : levelWon;
 
+    const glassState =
+      item.part.type === 'glass_platform'
+        ? state.simulation?.forceState.brokenGlassIds.has(item.part.id)
+          ? 'broken'
+          : state.simulation?.forceState.crackedGlassIds.has(item.part.id)
+            ? 'cracked'
+            : 'intact'
+        : undefined;
+
+    let pulleyOffset = 0;
+    if (item.part.type === 'pulley' && state.simulation && state.mode !== 'edit') {
+      const pulleyInst = state.simulation.world.pulleys.find((p) => p.partId === item.part.id);
+      if (pulleyInst) {
+        const interp = state.simulation.getInterpolatedTransform(
+          pulleyInst.leftPan.id,
+          state.alpha,
+        );
+        pulleyOffset = interp ? interp.y - pulleyInst.basePanY : pulleyInst.offset;
+      }
+    }
+
     drawPart(ctx, item.part, item.x, item.y, item.angle, assets, {
       goalDwellTicks: basketDwell,
       goalReached: basketDone,
@@ -129,6 +161,8 @@ export function renderScene(
       conveyorPhase,
       fanAnimPhase,
       isRunning,
+      glassState,
+      pulleyOffset,
     });
   }
 

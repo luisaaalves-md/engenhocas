@@ -162,13 +162,14 @@ class ProceduralSoundEngine {
       return;
     }
 
-    if (matA === 'ice' || matB === 'ice') {
+    if (matA === 'ice' || matB === 'ice' || matA === 'glass' || matB === 'glass') {
       // Tilintar cristalino suave
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1450 + intensity * 260, now);
-      osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+      const baseFreq = matA === 'glass' || matB === 'glass' ? 1950 : 1450;
+      osc.frequency.setValueAtTime(baseFreq + intensity * 260, now);
+      osc.frequency.exponentialRampToValueAtTime(1100, now + 0.09);
       gain.gain.setValueAtTime(0.09 * intensity, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
       osc.connect(gain);
@@ -273,6 +274,47 @@ class ProceduralSoundEngine {
     });
   }
 
+  public playGlassCrack(): void {
+    const out = this.getOutputNode();
+    if (!out || !this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(2400, now);
+    osc.frequency.exponentialRampToValueAtTime(1250, now + 0.08);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  public playGlassBreak(): void {
+    const out = this.getOutputNode();
+    if (!out || !this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const freqs = [2450, 3280, 4120, 5180];
+    freqs.forEach((freq, idx) => {
+      if (!this.ctx) return;
+      const start = now + idx * 0.018;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, start + 0.16);
+      gain.gain.setValueAtTime(0.14 / (idx + 1), start);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.18);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(start);
+      osc.stop(start + 0.2);
+    });
+  }
+
   public handleEvents(events: SimulationEvent[]): void {
     for (const ev of events) {
       switch (ev.type) {
@@ -284,6 +326,12 @@ class ProceduralSoundEngine {
           break;
         case 'bell':
           this.playBell();
+          break;
+        case 'glass_crack':
+          this.playGlassCrack();
+          break;
+        case 'glass_break':
+          this.playGlassBreak();
           break;
         case 'goal_won':
           this.playVictory();

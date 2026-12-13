@@ -9,14 +9,47 @@ import { createSandboxLevel } from '../src/levels/sandbox';
 
 const MAX_SIM_TICKS = 1200; // 20 segundos a 60 Hz
 
-describe('Campanha — Verificação headless dos 58 níveis', () => {
-  it('contém exatamente 58 níveis numerados de 1 a 58 com capítulo e cartão científico', () => {
-    expect(CAMPAIGN_LEVELS).toHaveLength(58);
+describe('Campanha — Verificação headless dos 78 níveis', () => {
+  it('contém exatamente 78 níveis numerados de 1 a 78 com capítulo e cartão científico', () => {
+    expect(CAMPAIGN_LEVELS).toHaveLength(78);
     CAMPAIGN_LEVELS.forEach((lvl, idx) => {
       expect(lvl.number).toBe(idx + 1);
       expect(lvl.chapter.length).toBeGreaterThan(0);
       expect(lvl.winExplanation.length).toBeGreaterThan(20);
     });
+  });
+
+  it('vidro quebrável e roldanas só aparecem a partir do nível 60 e estão ambos presentes entre 60 e 78', () => {
+    const newParts = new Set<PartType>(['glass_platform', 'pulley']);
+    let foundGlassAfter59 = false;
+    let foundPulleyAfter59 = false;
+    let foundPlaceableGlass = false;
+    let foundPlaceablePulley = false;
+
+    for (const lvl of CAMPAIGN_LEVELS) {
+      const usedTypes = new Set<PartType>([
+        ...lvl.fixedParts.map((p) => p.type),
+        ...lvl.initialDynamicParts.map((p) => p.type),
+        ...lvl.referenceSolution.map((p) => p.type),
+        ...(Object.keys(lvl.inventory) as PartType[]),
+      ]);
+
+      if (lvl.number < 60) {
+        for (const t of newParts) {
+          expect(usedTypes.has(t)).toBe(false);
+        }
+      } else {
+        if (usedTypes.has('glass_platform')) foundGlassAfter59 = true;
+        if (usedTypes.has('pulley')) foundPulleyAfter59 = true;
+        if ((lvl.inventory.glass_platform ?? 0) > 0) foundPlaceableGlass = true;
+        if ((lvl.inventory.pulley ?? 0) > 0) foundPlaceablePulley = true;
+      }
+    }
+
+    expect(foundGlassAfter59).toBe(true);
+    expect(foundPulleyAfter59).toBe(true);
+    expect(foundPlaceableGlass).toBe(true);
+    expect(foundPlaceablePulley).toBe(true);
   });
 
   for (const level of CAMPAIGN_LEVELS) {
@@ -59,7 +92,7 @@ describe('Campanha — Verificação headless dos 58 níveis', () => {
     });
   }
 
-  it('Níveis 8, 28 e 58 combinam múltiplas ferramentas e mantêm determinismo', () => {
+  it('Níveis 8, 28, 58 e 78 combinam múltiplas ferramentas e mantêm determinismo', () => {
     const level8 = CAMPAIGN_LEVELS[7];
     expect(new Set(level8.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(4);
 
@@ -69,7 +102,10 @@ describe('Campanha — Verificação headless dos 58 níveis', () => {
     const level58 = CAMPAIGN_LEVELS[57];
     expect(new Set(level58.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(6);
 
-    for (const targetLevel of [level8, level28, level58]) {
+    const level78 = CAMPAIGN_LEVELS[77];
+    expect(new Set(level78.referenceSolution.map((p) => p.type)).size).toBeGreaterThanOrEqual(5);
+
+    for (const targetLevel of [level8, level28, level58, level78]) {
       const run1 = new Simulation(targetLevel, targetLevel.referenceSolution);
       while (!run1.goalReached && run1.tick < MAX_SIM_TICKS) {
         run1.stepFixed();

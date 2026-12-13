@@ -49,7 +49,7 @@ export const PT = {
     subtitle: 'O jogo Engenhocas foi desenhado para ecrã horizontal — a tua montagem continua guardada!',
   },
   campaign: {
-    modalTitle: 'Campanha — 58 Desafios de Física',
+    modalTitle: 'Campanha — 78 Desafios de Física',
     modalSubtitle: 'Resolve cada máquina para desbloquear o nível seguinte ou explora a Oficina Livre.',
     levelLabel: 'Nível',
     completed: 'Concluído',
@@ -60,7 +60,7 @@ export const PT = {
     sandboxBannerDesc: 'Peças ilimitadas, guarda até 100 puzzles criados por ti e testa em diferentes gravidades planetárias.',
     enterSandbox: 'Abrir Oficina Livre',
     whyWorked: 'Por que razão funcionou?',
-    allDoneTitle: 'Parabéns! Concluíste todos os 58 níveis da campanha!',
+    allDoneTitle: 'Parabéns! Concluíste todos os 78 níveis da campanha!',
   },
   planets: {
     title: 'Gravidade Planetária',
@@ -118,6 +118,8 @@ export const PT = {
     highBounce: 'Ressalto alto',
     heavyMagnetic: 'Pesada • Magnética',
     light: 'Leve',
+    glassFragile: 'Vidro frágil',
+    pulleyTension: 'Roldana • Tensão',
   },
   parts: {
     ramp_wood: {
@@ -127,6 +129,10 @@ export const PT = {
     ramp_ice: {
       name: 'Rampa de Gelo',
       shortDesc: 'Atrito mínimo',
+    },
+    glass_platform: {
+      name: 'Plataforma de Vidro',
+      shortDesc: 'Parte com impacto forte',
     },
     trampoline: {
       name: 'Trampolim',
@@ -143,6 +149,10 @@ export const PT = {
     seesaw: {
       name: 'Gangorra',
       shortDesc: 'Alavanca',
+    },
+    pulley: {
+      name: 'Roldana',
+      shortDesc: 'Troca peso por altura',
     },
     conveyor: {
       name: 'Tapete Rolante',
@@ -194,6 +204,12 @@ export const PT = {
         'O gelo é tão liso que quase não cria resistência contra os objetos que passam por cima. Assim, uma caixa ou bola conserva a velocidade e desliza muito mais longe.',
       tags: ['Atrito muito baixo', 'Alta velocidade'],
     },
+    glass_platform: {
+      principle: 'Energia de Queda e Fragilidade',
+      explanation:
+        'O vidro aguenta bolas leves ou quedas baixinhas, mas estilhaça-se quando a bola pesada cai de grande altura! Quanto mais alto cai, maior é a energia cinética no impacto.',
+      tags: ['Depende da altura', 'Energia de impacto'],
+    },
     trampoline: {
       principle: 'Energia Elástica',
       explanation:
@@ -217,6 +233,12 @@ export const PT = {
       explanation:
         'A gangorra gira em torno de um ponto fixo no centro chamado fulcro. Quando um objeto pesado cai num dos lados, empurra o outro lado para cima como uma catapulta.',
       tags: ['Fulcro fixo', 'Catapulta por peso'],
+    },
+    pulley: {
+      principle: 'Roldana e Contrapeso',
+      explanation:
+        'Dois pratos ligados por uma corda que passa por roldanas: quando um peso desce num dos lados, puxa a corda e faz o outro prato subir na vertical.',
+      tags: ['Tensão na corda', 'Elevação vertical'],
     },
     conveyor: {
       principle: 'Movimento Contínuo',
@@ -272,6 +294,7 @@ export const PT = {
     rubber: 'Borracha',
     ice: 'Gelo',
     metal: 'Metal',
+    glass: 'Vidro',
   } satisfies Record<MaterialId, string>,
   messages: {
     goalReached: 'Objetivo cumprido! A tua engenhoca funcionou perfeitamente.',

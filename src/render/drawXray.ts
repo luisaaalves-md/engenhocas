@@ -2,8 +2,10 @@ import {
   FAN_RANGE,
   FAN_WIDTH,
   MAGNET_RADIUS,
+  PULLEY_PAN_WIDTH,
   WORLD_WIDTH,
 } from '../engine/constants';
+import { getPartDimensions } from '../engine/parts';
 import type { Simulation } from '../engine/simulation';
 import type { BodyPluginMeta, LevelDefinition, PlacedPart } from '../engine/types';
 import { PT } from '../i18n/pt-PT';
@@ -165,6 +167,17 @@ export function drawXrayOverlay(
       drawPill(ctx, part.x, part.y - 26, PT.xray.lowFriction, 'rgba(2, 132, 199, 0.85)');
     } else if (part.type === 'ramp_wood') {
       drawPill(ctx, part.x, part.y - 26, PT.xray.mediumFriction, 'rgba(124, 74, 30, 0.82)');
+    } else if (part.type === 'glass_platform') {
+      if (!simulation?.forceState.brokenGlassIds.has(part.id)) {
+        drawPill(ctx, part.x, part.y - 24, PT.xray.glassFragile, 'rgba(2, 132, 199, 0.88)');
+      }
+    } else if (part.type === 'pulley') {
+      const dims = getPartDimensions(part);
+      const halfSpan = Math.max(44, (dims.width - PULLEY_PAN_WIDTH) / 2);
+      const wheelY = part.y - dims.height / 2 + 24;
+      drawArrow(ctx, part.x - halfSpan, wheelY + 35, part.x - halfSpan, wheelY + 95, '#B45309', 2.4, 8);
+      drawArrow(ctx, part.x + halfSpan, wheelY + 95, part.x + halfSpan, wheelY + 35, '#B45309', 2.4, 8);
+      drawPill(ctx, part.x, wheelY - 40, PT.xray.pulleyTension, 'rgba(146, 64, 14, 0.86)');
     }
   }
 

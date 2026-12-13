@@ -1,4 +1,9 @@
-import { GOAL_DWELL_TICKS } from '../engine/constants';
+import {
+  GOAL_DWELL_TICKS,
+  PULLEY_PAN_HEIGHT,
+  PULLEY_PAN_WIDTH,
+  PULLEY_WHEEL_RADIUS,
+} from '../engine/constants';
 import { getPartDimensions } from '../engine/parts';
 import type { PlacedPart } from '../engine/types';
 import type { RenderAssets } from './textures';
@@ -12,6 +17,8 @@ export interface PartDrawOptions {
   conveyorPhase?: number;
   fanAnimPhase?: number;
   isRunning?: boolean;
+  glassState?: 'intact' | 'cracked' | 'broken';
+  pulleyOffset?: number;
 }
 
 function roundRectPath(
@@ -78,6 +85,12 @@ export function drawPartShadow(
     roundRectPath(ctx, dims.width / 2 - wallT, -dims.height / 2, wallT, dims.height - 4, 4);
     ctx.fill();
     roundRectPath(ctx, -dims.width / 2, dims.height / 2 - bottomT, dims.width, bottomT, 5);
+    ctx.fill();
+  } else if (part.type === 'pulley') {
+    const halfSpan = Math.max(44, (dims.width - PULLEY_PAN_WIDTH) / 2);
+    roundRectPath(ctx, -halfSpan - PULLEY_PAN_WIDTH / 2, 24 - PULLEY_PAN_HEIGHT / 2, PULLEY_PAN_WIDTH, PULLEY_PAN_HEIGHT, 4);
+    ctx.fill();
+    roundRectPath(ctx, halfSpan - PULLEY_PAN_WIDTH / 2, 24 - PULLEY_PAN_HEIGHT / 2, PULLEY_PAN_WIDTH, PULLEY_PAN_HEIGHT, 4);
     ctx.fill();
   } else {
     roundRectPath(ctx, -dims.width / 2, -dims.height / 2, dims.width, dims.height, 5);
@@ -201,6 +214,88 @@ export function drawPart(
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = '#0284C7';
       ctx.stroke();
+      break;
+    }
+
+    case 'glass_platform': {
+      const { width, height } = dims;
+      const state = options?.glassState ?? 'intact';
+
+      if (state === 'broken') {
+        for (const sign of [-1, 1]) {
+          const mx = sign * (width / 2 - 14);
+          roundRectPath(ctx, mx - 12, -height / 2 - 2, 24, height + 4, 4);
+          ctx.fillStyle = '#475569';
+          ctx.fill();
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+          ctx.beginPath();
+          ctx.moveTo(mx - sign * 12, -height / 2 + 2);
+          ctx.lineTo(mx - sign * 24, -2);
+          ctx.lineTo(mx - sign * 17, 4);
+          ctx.lineTo(mx - sign * 21, height / 2 - 2);
+          ctx.lineTo(mx - sign * 12, height / 2 - 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        break;
+      }
+
+      roundRectPath(ctx, -width / 2, -height / 2, width, height, 4);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.56)';
+      ctx.fill();
+
+      ctx.save();
+      roundRectPath(ctx, -width / 2 + 2, -height / 2 + 2, width - 4, height - 4, 3);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+      for (let gx = -width / 2 - 20; gx < width / 2 + 20; gx += 46) {
+        ctx.beginPath();
+        ctx.moveTo(gx, -height / 2);
+        ctx.lineTo(gx + 14, -height / 2);
+        ctx.lineTo(gx + 4, height / 2);
+        ctx.lineTo(gx - 10, height / 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      if (state === 'cracked') {
+        ctx.strokeStyle = '#0369A1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-26, -height / 2 + 2);
+        ctx.lineTo(-8, -1);
+        ctx.lineTo(6, -5);
+        ctx.lineTo(24, height / 2 - 2);
+        ctx.moveTo(-8, -1);
+        ctx.lineTo(-18, height / 2 - 2);
+        ctx.moveTo(6, -5);
+        ctx.lineTo(18, -height / 2 + 2);
+        ctx.stroke();
+      }
+
+      roundRectPath(ctx, -width / 2, -height / 2, width, height, 4);
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#0284C7';
+      ctx.stroke();
+
+      for (const sign of [-1, 1]) {
+        const mx = sign * (width / 2 - 12);
+        roundRectPath(ctx, mx - 10, -height / 2 - 2, 20, height + 4, 3);
+        ctx.fillStyle = '#475569';
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#1E293B';
+        ctx.stroke();
+        drawRivet(ctx, mx, 0, 2.8);
+      }
       break;
     }
 
@@ -515,6 +610,103 @@ export function drawPart(
 
       // Pino central do fulcro
       drawRivet(ctx, 0, 0, 5.5);
+      break;
+    }
+
+    case 'pulley': {
+      const { width, height } = dims;
+      const offset = options?.pulleyOffset ?? 0;
+      const halfSpan = Math.max(44, (width - PULLEY_PAN_WIDTH) / 2);
+      const wheelLocalY = -height / 2 + 24;
+      const wheelRadius = PULLEY_WHEEL_RADIUS;
+      const wheelCenterOffset = halfSpan - wheelRadius;
+      const baseLocalY = 24;
+      const leftPanY = baseLocalY + offset;
+      const rightPanY = baseLocalY - offset;
+      const wheelAngle = offset / wheelRadius;
+
+      // Viga superior de suporte
+      roundRectPath(ctx, -wheelCenterOffset - 22, wheelLocalY - 30, wheelCenterOffset * 2 + 44, 12, 4);
+      ctx.fillStyle = '#475569';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#1E293B';
+      ctx.stroke();
+
+      // Corda esticada por cima das duas roldanas até aos pratos
+      ctx.strokeStyle = '#92400E';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-halfSpan, leftPanY - PULLEY_PAN_HEIGHT / 2);
+      ctx.lineTo(-halfSpan, wheelLocalY);
+      ctx.arc(-wheelCenterOffset, wheelLocalY, wheelRadius, Math.PI, Math.PI * 1.5, false);
+      ctx.lineTo(wheelCenterOffset, wheelLocalY - wheelRadius);
+      ctx.arc(wheelCenterOffset, wheelLocalY, wheelRadius, Math.PI * 1.5, Math.PI * 2, false);
+      ctx.lineTo(halfSpan, rightPanY - PULLEY_PAN_HEIGHT / 2);
+      ctx.stroke();
+
+      // Duas roldanas com raios rotativos
+      for (const cx of [-wheelCenterOffset, wheelCenterOffset]) {
+        roundRectPath(ctx, cx - 5, wheelLocalY - 22, 10, 24, 3);
+        ctx.fillStyle = '#64748B';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#1E293B';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, wheelLocalY);
+        ctx.rotate(wheelAngle);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, wheelRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#334155';
+        ctx.stroke();
+
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(-Math.cos(a) * (wheelRadius - 4), -Math.sin(a) * (wheelRadius - 4));
+          ctx.lineTo(Math.cos(a) * (wheelRadius - 4), Math.sin(a) * (wheelRadius - 4));
+          ctx.stroke();
+        }
+        drawRivet(ctx, 0, 0, 4);
+        ctx.restore();
+      }
+
+      // Pratos esquerdo e direito
+      for (const [px, py] of [
+        [-halfSpan, leftPanY],
+        [halfSpan, rightPanY],
+      ] as const) {
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(px, py - PULLEY_PAN_HEIGHT / 2 - 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        roundRectPath(
+          ctx,
+          px - PULLEY_PAN_WIDTH / 2,
+          py - PULLEY_PAN_HEIGHT / 2,
+          PULLEY_PAN_WIDTH,
+          PULLEY_PAN_HEIGHT,
+          4,
+        );
+        ctx.fillStyle = assets.patterns.wood ?? '#D79E61';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#7C4A1E';
+        ctx.stroke();
+
+        drawRivet(ctx, px - PULLEY_PAN_WIDTH / 2 + 10, py, 2.5);
+        drawRivet(ctx, px + PULLEY_PAN_WIDTH / 2 - 10, py, 2.5);
+      }
       break;
     }
 

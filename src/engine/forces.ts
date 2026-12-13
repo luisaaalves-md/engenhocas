@@ -9,6 +9,9 @@ import {
   MAGNET_MIN_DIST,
   MAGNET_RADIUS,
   MAGNET_STRENGTH,
+  PULLEY_DAMPING,
+  PULLEY_MAX_SPEED,
+  PULLEY_WHEEL_RADIUS,
   SEESAW_MAX_ANGLE,
   TRAMPOLINE_COOLDOWN_TICKS,
   TRAMPOLINE_LAUNCH_SPEED,
@@ -21,6 +24,8 @@ export interface ForceRuntimeState {
   trampolineCooldowns: Map<string, number>;
   springPulse: Map<string, number>;
   bellRingPulse: Map<string, number>;
+  brokenGlassIds: Set<string>;
+  crackedGlassIds: Set<string>;
   conveyorPhase: number;
   activeForceLines: ActiveForceLine[];
 }
@@ -30,6 +35,8 @@ export function createForceRuntimeState(): ForceRuntimeState {
     trampolineCooldowns: new Map(),
     springPulse: new Map(),
     bellRingPulse: new Map(),
+    brokenGlassIds: new Set(),
+    crackedGlassIds: new Set(),
     conveyorPhase: 0,
     activeForceLines: [],
   };
@@ -201,5 +208,39 @@ export function applyCustomForces(
     const next = val - 0.05;
     if (next <= 0) state.bellRingPulse.delete(id);
     else state.bellRingPulse.set(id, next);
+  }
+}
+
+/** Acoplamento de corda inextensível entre os dois pratos de cada roldana. */
+export function enforcePulleyConstraints(world: WorldInstance): void {
+  for (const pulley of world.pulleys) {
+    const yL = pulley.leftPan.position.y - pulley.basePanY;
+    const yR = pulley.rightPan.position.y - pulley.basePanY;
+    let d = (yL - yR) * 0.5;
+    let v = ((pulley.leftPan.velocity.y - pulley.rightPan.velocity.y) * 0.5) * PULLEY_DAMPING;
+
+    if (v > PULLEY_MAX_SPEED) v = PULLEY_MAX_SPEED;
+    else if (v < -PULLEY_MAX_SPEED) v = -PULLEY_MAX_SPEED;
+
+    if (d >= pulley.maxTravel) {
+      d = pulley.maxTravel;
+      if (v > 0) v = 0;
+    } else if (d <= -pulley.maxTravel) {
+      d = -pulley.maxTravel;
+      if (v < 0) v = 0;
+    }
+
+    pulley.offset = d;
+    pulley.wheelAngle = d / PULLEY_WHEEL_RADIUS;
+
+    Matter.Body.setPosition(pulley.leftPan, { x: pulley.leftX, y: pulley.basePanY + d });
+    Matter.Body.setVelocity(pulley.leftPan, { x: 0, y: v });
+    Matter.Body.setAngle(pulley.leftPan, 0);
+    Matter.Body.setAngularVelocity(pulley.leftPan, 0);
+
+    Matter.Body.setPosition(pulley.rightPan, { x: pulley.rightX, y: pulley.basePanY - d });
+    Matter.Body.setVelocity(pulley.rightPan, { x: 0, y: -v });
+    Matter.Body.setAngle(pulley.rightPan, 0);
+    Matter.Body.setAngularVelocity(pulley.rightPan, 0);
   }
 }
